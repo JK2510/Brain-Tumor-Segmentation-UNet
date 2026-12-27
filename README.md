@@ -54,7 +54,7 @@ Brain-Tumor-Segmentation-UNet/
 
 ## 🚀 Experiment 1 — BRISC 2025 Notebook (main result)
 
-1. Open [`notebooks/Brain_tumor.ipynb`](notebooks/Brain_tumor.ipynb) in Google Colab.
+1. Open [`notebooks/Brain_tumor.ipynb`](Brain_tumor.ipynb) in Google Colab.
 2. Mount Drive; dataset expected at `MyDrive/brain tumor/brisc2025/segmentation_task/{train,test}/{images,masks}`.
 3. Run all cells — best checkpoint (`best_resnet34_unet.pt`, by validation Dice) is saved to Drive, then test Dice/IoU are printed.
 
