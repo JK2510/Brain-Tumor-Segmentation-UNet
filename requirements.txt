@@ -1,6 +1,12 @@
+# Core (src/ HDF5 U-Net + Streamlit demo)
 torch
 numpy
 h5py
 Pillow
 matplotlib
 streamlit
+
+# BRISC notebook (ResNet34 U-Net)
+segmentation-models-pytorch
+albumentations
+opencv-python
