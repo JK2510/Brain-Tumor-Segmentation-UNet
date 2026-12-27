@@ -1,124 +1,92 @@
-# Brain Tumor Segmentation using U-Net
+# 🧠 Brain Tumor Segmentation using U-Net
 
-An educational deep-learning project that trains a U-Net model to segment tumor regions in brain MRI images stored in HDF5 files.
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.x-red)](https://pytorch.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-> **Important:** This is a learning/research project, not a medical device. Predictions must not be used for diagnosis or treatment decisions.
+Semantic segmentation of brain tumors in MRI images using U-Net — implemented **two ways**: a from-scratch PyTorch U-Net (`src/`, HDF5 data) and a pretrained ResNet34 U-Net notebook (BRISC 2025, `notebooks/`).
 
-## Features
+> ⚠️ **Educational/research project only — not a medical device.** Predictions must not be used for diagnosis or treatment decisions.
 
-- HDF5 dataset loader (`x` = MRI image, `y` = segmentation mask)
-- U-Net encoder-decoder architecture with skip connections
-- Multi-class segmentation (background + three foreground labels)
-- Combined Cross-Entropy and Dice loss
-- Validation and per-class Dice/IoU metrics
-- Prediction visualization and Streamlit demo
+---
 
-## Dataset format
+## 📊 Results (BRISC 2025 experiment — `notebooks/Brain_tumor.ipynb`)
 
-Place your dataset under `data/`. The loader searches recursively for `.h5` and `.hdf5` files. Every file must contain:
+Recruiters: start here. This is the fully trained & evaluated experiment.
 
-- `x`: MRI image array
-- `y`: segmentation mask array
+| Split | Dice Score | IoU |
+|---|---|---|
+| Validation (best, epoch 19) | **0.8704** | 0.7989 |
+| Test — mean (860 images) | **0.8631** | **0.7928** |
+| Test — median | 0.9345 | 0.8771 |
 
-The default label mapping is `0 -> background`, `50 -> class 1`, `100 -> class 2`, `150 -> class 3`. If your dataset uses different values, edit `RAW_TO_CLASS` in `src/dataset.py`.
+- **Model:** `smp.Unet(encoder_name="resnet34", encoder_weights="imagenet", classes=1)`
+- **Loss:** 0.5 × Dice Loss + 0.5 × BCEWithLogitsLoss
+- **Training:** AdamW (lr 3e-4), CosineAnnealingLR, 25 epochs, batch 16, AMP on GPU
+- **Data:** 3,344 train / 589 val / 860 test pairs, 256×256, flip + rotation augmentation
+- **Dataset & trained weights** (`best_resnet34_unet.pt`) are kept on Google Drive (GitHub 100 MB limit) — the notebook fully reproduces these results.
 
-Example:
+## 🛠️ Tech Stack
+
+`PyTorch` · `segmentation-models-pytorch` · `Albumentations` · `OpenCV` · `NumPy` · `Pillow` · `h5py` · `Matplotlib` · `Streamlit`
+
+## 📁 Repository Structure
+
 ```text
-data/
-└── training/
-    ├── sample_001.h5
-    ├── sample_002.h5
-    └── ...
+Brain-Tumor-Segmentation-UNet/
+├── notebooks/
+│   └── Brain_tumor.ipynb        # BRISC 2025 ResNet34 U-Net — trained, checkpointed, evaluated
+├── src/                         # From-scratch U-Net (HDF5 pipeline)
+│   ├── unet.py                  # U-Net encoder–decoder with skip connections
+│   ├── dataset.py               # HDF5 loader (x=image, y=mask), label mapping
+│   ├── losses.py                # CrossEntropy + Dice loss
+│   ├── metrics.py               # Per-class Dice / IoU
+│   ├── train.py                 # Training loop, best-checkpoint saving
+│   ├── evaluate.py              # Per-class evaluation
+│   └── predict.py               # Single-image prediction + overlay
+├── app.py                       # Streamlit demo
+├── results/                     # Metrics & overlay notes (add your overlay PNG here)
+├── requirements.txt
+└── LICENSE
 ```
 
-## Setup
+---
 
-Python 3.10 or 3.11 is recommended.
+## 🚀 Experiment 1 — BRISC 2025 Notebook (main result)
+
+1. Open [`notebooks/Brain_tumor.ipynb`](notebooks/Brain_tumor.ipynb) in Google Colab.
+2. Mount Drive; dataset expected at `MyDrive/brain tumor/brisc2025/segmentation_task/{train,test}/{images,masks}`.
+3. Run all cells — best checkpoint (`best_resnet34_unet.pt`, by validation Dice) is saved to Drive, then test Dice/IoU are printed.
+
+## 🚀 Experiment 2 — From-Scratch U-Net on HDF5 Data (`src/`)
+
+**Dataset format:** place `.h5`/`.hdf5` files under `data/`; each must contain `x` (MRI) and `y` (mask). Default labels: `0→background, 50→class 1, 100→class 2, 150→class 3` (edit `RAW_TO_CLASS` in `src/dataset.py` if yours differ).
 
 ```bash
-python -m venv .venv
-```
-
-Activate it:
-
-Windows:
-```bash
-.venv\Scripts\activate
-```
-
-macOS/Linux:
-```bash
-source .venv/bin/activate
-```
-
-Install dependencies:
-```bash
+python -m venv .venv        # Windows: .venv\Scripts\activate | macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-```
 
-For a GPU-enabled PyTorch installation, install the build appropriate for your CUDA version from the official PyTorch installation selector.
-
-## Train
-
-From the project root:
-
-```bash
-python src/train.py --data_dir data --epochs 30 --batch_size 8
-```
-
-The best checkpoint is saved to `models/best_model.pth`.
-
-If your computer has limited memory, try:
-```bash
-python src/train.py --data_dir data --epochs 10 --batch_size 2 --base_channels 16
-```
-
-## Evaluate
-
-```bash
+python src/train.py --data_dir data --epochs 30 --batch_size 8   # → models/best_model.pth
 python src/evaluate.py --data_dir data --checkpoint models/best_model.pth
+python src/predict.py --image path/to/mri.png                   # → outputs/prediction.png
+streamlit run app.py                                            # demo UI
 ```
 
-For a scientifically valid final evaluation, use a separate held-out test folder rather than evaluating on training data.
+> Run `train.py / evaluate.py / predict.py` from the repo root as shown — they import sibling modules in `src/`. For a valid final score, evaluate on a separate held-out test folder, not training data.
 
-## Predict on one MRI image
+## 🔑 Key Learnings
 
-```bash
-python src/predict.py --image path/to/mri.png
-```
+- BRISC masks contained values `0–7, 248–255` → binarised with `>= 128` before training.
+- Median Dice (0.93) ≫ mean Dice (0.86): most cases segment very well; a few hard cases pull the mean down.
+- Best validation Dice at epoch 19 — longer training gave no further gain.
+- From-scratch U-Net (`src/`) vs pretrained ResNet34 encoder: transfer learning converged far faster and scored higher.
 
-The visualization is saved to `outputs/prediction.png`.
+## ⚠️ Limitations
 
-## Run the demo
+- Random file-level split can leak patient slices between train/val — prefer patient-level splitting.
+- HDF5 loader uses a single channel; multi-modal MRI needs loader + model changes.
+- Resizes to 240×240 (`src/`, `--image_size` to change) / 256×256 (notebook).
 
-```bash
-streamlit run app.py
-```
+## 📄 License
 
-Upload a grayscale MRI image and select the trained checkpoint.
-
-## Google Colab
-
-1. Upload this project folder or clone your GitHub repository.
-2. Upload/mount your HDF5 dataset.
-3. Install dependencies with `pip install -r requirements.txt`.
-4. Run the training command from a notebook cell, for example:
-   `!python src/train.py --data_dir /content/drive/MyDrive/brain_data --epochs 30 --batch_size 8`
-5. Download `models/best_model.pth` after training.
-
-## Model overview
-
-The encoder extracts image features using convolution blocks and max pooling. The bottleneck learns deeper representations. The decoder upsamples feature maps and concatenates encoder features through skip connections. A final 1x1 convolution produces one score map per class.
-
-## Limitations and checks before training
-
-- Confirm the HDF5 keys and tensor shapes match `x` and `y`.
-- Inspect a few image/mask pairs before a long training run.
-- Confirm the label values in your actual dataset. The default mapping is based on the expected values `0, 50, 100, 150`.
-- The included loader uses a single image channel. Multi-modal MRI data requires adapting the loader and model input channels.
-- Random file-level splitting may not be appropriate if multiple slices from the same patient exist. Prefer patient-level splitting to prevent data leakage.
-- This starter project resizes images to 240x240; change `--image_size` if needed.
-
-## Suggested GitHub description
-
-A PyTorch-based U-Net project for multi-class brain MRI tumor segmentation, including HDF5 data loading, model training, Dice/IoU evaluation, prediction visualizations, and a Streamlit demo.
+MIT — see [LICENSE](LICENSE).
